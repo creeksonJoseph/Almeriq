@@ -8,6 +8,7 @@ from core.db import async_session_factory, get_db
 from core.roles import normalize_role
 from sqlalchemy.ext.asyncio import AsyncSession
 from models.waitlist import Waitlist
+from models.user import User
 from api.dependencies import get_current_admin_user
 from repositories import user as user_repo
 from repositories import provider_profile as provider_repo
