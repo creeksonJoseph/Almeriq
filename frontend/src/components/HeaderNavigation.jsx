@@ -100,14 +100,20 @@ export default function HeaderNavigation({ currentUser, onLogout, onOpenSidebar 
               </div>
             )
           ) : (
-            <div className="flex items-center gap-3 shrink-0">
-              {/* Join Waitlist CTA Button */}
+            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
               <button
                 type="button"
-                onClick={handleJoinWaitlist}
+                onClick={() => navigate("/login")}
+                className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white transition-all cursor-pointer shrink-0"
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/signup")}
                 className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all shadow-[0_0_24px_-4px_rgba(201,161,90,0.4)] bg-[#C9A15A] hover:bg-[#d4af37] text-[#0A0A0B] cursor-pointer shrink-0"
               >
-                Join Waitlist
+                Sign Up
               </button>
             </div>
           )}

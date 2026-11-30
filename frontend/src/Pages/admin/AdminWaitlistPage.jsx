@@ -20,7 +20,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { normalizeRole } from "../../lib/roles";
-import { getAdminWaitlistApi, updateAdminRoleApi, getAdminProvidersApi, updateAdminProviderVerificationApi, getAdminProviderVerificationHistoryApi } from "../../lib/api";
+import { getAdminWaitlistApi, getAdminUsersApi, updateAdminRoleApi, getAdminProvidersApi, updateAdminProviderVerificationApi, getAdminProviderVerificationHistoryApi } from "../../lib/api";
 import { StatStrip } from "../../components/ui/BorderlessPrimitives";
 import { Skeleton, RouteSkeleton } from "../../components/ui";
 
@@ -64,7 +64,10 @@ export default function AdminWaitlistPage() {
   const navigate = useNavigate();
   const { user, loading: authLoading, updateUser } = useAuth();
   const { showToast } = useToast();
+  const [activeTab, setActiveTab] = useState("users");
   const [data, setData] = useState({ total: 0, items: [] });
+  const [usersData, setUsersData] = useState({ total: 0, items: [] });
+  const [usersLoading, setUsersLoading] = useState(true);
   const [providers, setProviders] = useState([]);
   const [providersLoading, setProvidersLoading] = useState(true);
   const [verificationBusyId, setVerificationBusyId] = useState(null);
@@ -85,6 +88,18 @@ export default function AdminWaitlistPage() {
       showToast(err.message || "Failed to load waitlist records.", "error");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchUsers = async () => {
+    setUsersLoading(true);
+    try {
+      const res = await getAdminUsersApi();
+      setUsersData(res || { total: 0, items: [] });
+    } catch (err) {
+      showToast(err.message || "Failed to load platform users.", "error");
+    } finally {
+      setUsersLoading(false);
     }
   };
 
@@ -171,6 +186,7 @@ export default function AdminWaitlistPage() {
   useEffect(() => {
     if (user?.is_admin) {
       fetchWaitlist();
+      fetchUsers();
       fetchProviders();
     }
   }, [user?.is_admin]);
@@ -182,18 +198,22 @@ export default function AdminWaitlistPage() {
     }
   }, [user?.role]);
 
+  const activeData = activeTab === "users" ? usersData : data;
+  const activeLoading = activeTab === "users" ? usersLoading : loading;
+
   const filteredItems = useMemo(() => {
-    return (data.items || []).filter((item) => {
+    return (activeData.items || []).filter((item) => {
       const matchSearch =
         search === "" ||
         item.email?.toLowerCase().includes(search.toLowerCase()) ||
         item.full_name?.toLowerCase().includes(search.toLowerCase());
+      const itemRole = (item.role || "").toLowerCase().replace(/_/g, " ");
       const matchRole =
         selectedRole === "all" ||
-        item.role?.toLowerCase() === selectedRole.toLowerCase();
+        itemRole === selectedRole.toLowerCase();
       return matchSearch && matchRole;
     });
-  }, [data.items, search, selectedRole]);
+  }, [activeData.items, search, selectedRole]);
 
   // Wait for auth initialization before evaluating access
   if (authLoading) return <RouteSkeleton variant="table" />;
@@ -249,27 +269,55 @@ export default function AdminWaitlistPage() {
             </div>
             <button
               type="button"
-              onClick={fetchWaitlist}
-              disabled={loading}
+              onClick={activeTab === "users" ? fetchUsers : fetchWaitlist}
+              disabled={activeLoading}
               className="flex items-center gap-2 rounded-xl border border-[#282a2f] bg-white/5 px-4 py-2.5 text-xs font-semibold text-white transition-all hover:bg-white/10 disabled:opacity-50"
             >
-              <RotateCcw size={14} className={loading ? "animate-spin" : ""} />
+              <RotateCcw size={14} className={activeLoading ? "animate-spin" : ""} />
               Refresh
             </button>
           </div>
         </div>
       </div>
 
+      {/* View Switcher: Platform Users vs Waitlist */}
+      <div className="mb-6 flex items-center gap-2 border-b border-[#282a2f] pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab("users")}
+          className={`rounded-xl px-4 py-2 text-xs font-semibold transition-all ${
+            activeTab === "users"
+              ? "bg-[#f2ca50] text-[#111318] shadow-sm"
+              : "bg-white/5 text-white/60 hover:bg-white/10 hover:text-white"
+          }`}
+        >
+          Platform Users ({usersData.total || usersData.items.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("waitlist")}
+          className={`rounded-xl px-4 py-2 text-xs font-semibold transition-all ${
+            activeTab === "waitlist"
+              ? "bg-[#f2ca50] text-[#111318] shadow-sm"
+              : "bg-white/5 text-white/60 hover:bg-white/10 hover:text-white"
+          }`}
+        >
+          Waitlist ({data.total || data.items.length})
+        </button>
+      </div>
+
       {/* Unified Metrics Ribbon */}
       <StatStrip
         items={[
           {
-            label: "Total Signups",
-            value: data.total || data.items.length,
-            subtext: "All registered users",
+            label: activeTab === "users" ? "Total Users" : "Total Signups",
+            value: activeData.total || activeData.items.length,
+            subtext: activeTab === "users" ? "All platform accounts" : "All waitlist entries",
           },
           ...["Founder", "Investor", "Job Seeker", "Infrastructure Provider", "Expert"].map((r) => {
-            const count = (data.items || []).filter((i) => i.role?.toLowerCase() === r.toLowerCase()).length;
+            const count = (activeData.items || []).filter(
+              (i) => (i.role || "").toLowerCase().replace(/_/g, " ") === r.toLowerCase()
+            ).length;
             return {
               label: `${r}s`,
               value: count,
@@ -313,7 +361,7 @@ export default function AdminWaitlistPage() {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-[#282a2f] bg-[#12121a]">
-        {loading ? (
+        {activeLoading ? (
           <div className="space-y-4 p-6" aria-label="Loading waitlist" aria-busy="true">
             <div className="flex gap-4 border-b border-border pb-3">{[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-3 flex-1" />)}</div>
             {[0, 1, 2, 3, 4, 5].map((item) => <div key={item} className="flex items-center gap-4"><Skeleton className="h-9 w-9 rounded-full" />{[0, 1, 2, 3].map((cell) => <Skeleton key={cell} className="h-3 flex-1" />)}</div>)}
@@ -372,7 +420,7 @@ export default function AdminWaitlistPage() {
                         </span>
                       </td>
                       <td className="py-3.5 pr-6 pl-4 text-white/45 whitespace-nowrap">
-                        {formatDate(item.joined_at)}
+                        {formatDate(item.created_at || item.joined_at)}
                       </td>
                     </tr>
                   );

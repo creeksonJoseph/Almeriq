@@ -2,7 +2,7 @@
  * Pages/LandingPage.jsx - Primary Landing & Waitlist Page for ALIMERIQ.
  */
 import { useEffect } from "react";
-import { Hero, EcosystemSection, CapabilitiesSection, WaitlistFormSection, Footer } from "../../components/landing/LandingSections";
+import { Hero, EcosystemSection, CapabilitiesSection, Footer } from "../../components/landing/LandingSections";
 
 export default function LandingPage() {
   useEffect(() => {
@@ -19,7 +19,6 @@ export default function LandingPage() {
       <Hero />
       <EcosystemSection />
       <CapabilitiesSection />
-      <WaitlistFormSection />
       <Footer />
     </div>
   );

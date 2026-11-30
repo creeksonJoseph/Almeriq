@@ -64,6 +64,28 @@ async def get_waitlist_participants(
     }
 
 
+@router.get("/users", status_code=200)
+async def get_platform_users(
+    admin_user: dict = Depends(get_current_admin_user),
+    response: Response = None,
+) -> dict:
+    """
+    GET /admin/users
+    Admin only: Fetch all registered platform users with timestamps, roles, and status.
+    """
+    if response:
+        response.headers["Cache-Control"] = "no-store"
+
+    async with async_session_factory() as session:
+        stmt = select(User).order_by(User.created_at.desc())
+        result = await session.scalars(stmt)
+        entries = [u.to_dict() for u in result.all()]
+    return {
+        "total": len(entries),
+        "items": entries,
+    }
+
+
 @router.get("/providers", status_code=200)
 async def list_provider_review_queue(
     verified: bool | None = None,

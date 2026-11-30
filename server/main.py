@@ -43,7 +43,7 @@ from api.errors import (
     sentry_before_send,
     validation_error_handler,
 )
-from api.routers.waitlist import router as waitlist_router
+# from api.routers.waitlist import router as waitlist_router
 from api.routers.health import router as health_router
 from api.routers.auth import router as auth_router
 from api.routers.founder import router as founder_router
@@ -181,7 +181,8 @@ app.add_middleware(
 
 # ── Routers ───────────────────────────────────────────────────────────────────
 app.include_router(health_router)
-app.include_router(waitlist_router)
+# Waitlist public APIs disabled; DB models and admin console remain active
+# app.include_router(waitlist_router)
 app.include_router(auth_router)
 app.include_router(founder_router)
 app.include_router(admin_router)

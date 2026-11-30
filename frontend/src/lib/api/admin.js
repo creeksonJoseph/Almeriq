@@ -21,6 +21,15 @@ export async function getAdminWaitlistApi() {
   }
 }
 
+export async function getAdminUsersApi() {
+  try {
+    const { data } = await apiClient.get("/admin/users");
+    return data;
+  } catch (e) {
+    throw apiErr(e, "Unable to load platform users");
+  }
+}
+
 export async function updateAdminRoleApi(role) {
   try {
     const { data } = await apiClient.patch("/admin/me/role", { role });
