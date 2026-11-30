@@ -77,7 +77,7 @@ export function Hero() {
           <div className="lg:col-span-8">
             <h1 className="font-serif text-3xl sm:text-5xl lg:text-7xl font-medium tracking-tight text-white leading-[1.1]">
               One unified platform to build, fund,{" "}
-              <span className="italic text-[#f2ca50]">
+              <span className="italic text-white">
                 hire, and scale
               </span>{" "}
               your company.
